@@ -11,6 +11,8 @@ const VIEW_MOVE_TIME = 3;         // 倒し終わってから、花火の視点�
 const HINT_IDLE = 6;              // 花火の画面で、この秒数操作がなければ詳しい操作説明を出す
 const NEON_DELAY = 5;             // 花火の視点になってからネオンが出るまで (秒)
 const OMIKUJI_DELAY = 2;          // ネオンが出てから、おみくじボタンが出るまで (秒)
+const OMIKUJI_SHOW = 5;           // 結果を出しておく時間 (秒)
+const OMIKUJI_BACK = 5;           // 引いたあと、この秒数操作がなければボタンが戻る (秒)
 const OMIKUJI = [['超吉', 15], ['巨吉', 15], ['大吉', 20], ['中吉', 20], ['小吉', 20], ['末吉', 10]]; // 結果と確率 (%)
 const WALK_SPEED = 3.4, BACK_RATE = 0.7, TURN_RATE = 2.0;
 const FIRE_INTERVAL = 0.22, BEAM_RANGE = 45;
@@ -342,6 +344,7 @@ function updateHint(dt) {
 const SPIN_TIME = 3, SPIN_BRAKE = 2.2, SPIN_FACES = 39;
 const SPIN_SPEED = SPIN_FACES / ((SPIN_BRAKE + SPIN_TIME) / 2);   // 1秒に回る文字の数
 let spin = null;                                                  // 回っている間だけ { time, result }
+let drawn = false, hitTime = 0;                                   // 一度でも引いたか、結果が出てからの時間
 function drawOmikuji() {
   let r = Math.random() * OMIKUJI.reduce((sum, [, percent]) => sum + percent, 0);
   for (const [name, percent] of OMIKUJI) if ((r -= percent) < 0) return name;
@@ -357,15 +360,23 @@ function setReel(words) {
   moveReel(0);
 }
 const moveReel = (pos) => { $('reel').style.transform = `translateY(${-pos * 1.5}em)`; };
-function resetOmikuji() {
-  spin = null;
-  stopSlot();
-  $('omikuji').hidden = true;
+function showOmikujiButton() {
   $('omikuji').className = '';
   setReel(['おみくじ']);
+  $('omikuji').hidden = false;
 }
+function resetOmikuji() {
+  spin = null;
+  drawn = false;
+  stopSlot();
+  showOmikujiButton();
+  $('omikuji').hidden = true;
+}
+// 一度引いたあとは、花火を上げるとボタンを引っこめる（結果は時間まで出しておく）
+$('sky').addEventListener('pointerdown', () => { if (drawn && !$('omikuji').className) $('omikuji').hidden = true; });
 function startOmikuji() {
-  if (spin) return;
+  if (spin || $('omikuji').className) return;
+  drawn = true;
   const result = drawOmikuji(), names = OMIKUJI.map(([name]) => name), first = $('reel').lastChild.textContent;
   // 6種類を順に回し、最後が結果になるように並べる
   const end = names.indexOf(result);
@@ -375,7 +386,16 @@ function startOmikuji() {
   playSlot(SPIN_SPEED, SPIN_BRAKE, SPIN_TIME);
 }
 function updateOmikuji(dt) {
-  if (!spin) return;
+  if (!spin) {
+    if ($('omikuji').className === 'hit') {                       // 結果は時間がきたら消す
+      hitTime += dt;
+      if (hitTime < OMIKUJI_SHOW) return;
+      $('omikuji').hidden = true;
+      $('omikuji').className = '';
+    }
+    if (drawn && $('omikuji').hidden && restTime >= OMIKUJI_BACK) showOmikujiButton(); // 操作がなければボタンを戻す
+    return;
+  }
   restTime = 0;
   spin.time += dt;
   const t = Math.min(spin.time, SPIN_TIME), slow = Math.max(0, t - SPIN_BRAKE);
@@ -384,6 +404,7 @@ function updateOmikuji(dt) {
   setReel([spin.result]);
   $('omikuji').className = 'hit';
   playChime();
+  hitTime = 0;
   spin = null;
 }
 $('omikuji').addEventListener('click', () => { $('omikuji').blur(); startOmikuji(); });
