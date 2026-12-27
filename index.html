@@ -65,6 +65,14 @@
     #neon b { font-size: min(24vw, 13vh); }
   }
   @media (prefers-reduced-motion: reduce) { #neon span, #neon b { animation: none; } }
+  /* 「おわる」を押したときの選択 */
+  #menu { position: fixed; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.65); }
+  #menu > div { display: grid; gap: 16px; width: min(300px, 82vw); }
+  #menu button, #menu a { box-sizing: border-box; width: 100%; min-height: 58px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; border-radius: 6px; background: #10141c; color: #fff;
+    font: inherit; font-size: 18px; font-weight: 700; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  #menu button { border-color: #d8232f; background: #d8232f; }
+  #menu a:focus-visible { outline: 3px solid #35e0ff; outline-offset: 3px; }
+
   /* おみくじ：窓の中を文字のドラム（#reel）が縦に回る */
   #omikuji { position: absolute; top: calc(100% + 10px); left: 50%; width: 5.4em; height: 1.5em; margin-left: -2.7em; padding: 0; box-sizing: content-box; overflow: hidden; pointer-events: auto;
     border: 3px solid #ffd76a; border-radius: 10px; background: #d8232f; color: #fff; font-size: clamp(18.7px, 3.9vh, 28.9px); font-weight: 800; line-height: 1.5; box-shadow: 0 0 18px rgba(255,190,60,.55); animation: appear .4s ease-out; }
@@ -115,6 +123,13 @@
 <div id="hint" hidden>タップ：花火　長押し：大きい花火<br>上へスワイプ：打ち上げ花火<br>下へスワイプ：ナイアガラ　●：歩く</div>
 <div id="neon" hidden><span>ハッピー</span><span>ニューイヤー</span><b>2027</b><button id="omikuji" type="button" hidden aria-live="polite"><div id="reel"></div></button></div>
 <button id="end" type="button" hidden>おわる</button>
+
+<div id="menu" role="dialog" aria-label="おわる" hidden>
+  <div>
+    <button id="to-title" type="button">タイトル画面にもどる</button>
+    <a id="other-game" href="https://keroppa88.github.io/car2026/">別のゲームをやる</a>
+  </div>
+</div>
 
 <script src="three.min.js"></script>
 <script src="assets.js"></script>

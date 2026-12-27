@@ -105,7 +105,7 @@ function reset() {
   viewFrom = null;
   camYaw = 0;
   $('count').querySelector('b').textContent = TOTAL;
-  $('neon').hidden = $('end').hidden = $('tip').hidden = $('hint').hidden = true;
+  $('neon').hidden = $('menu').hidden = $('end').hidden = $('tip').hidden = $('hint').hidden = true;
   placeEarth();
 }
 
@@ -143,7 +143,7 @@ function releaseAll() {
 }
 window.addEventListener('keydown', (e) => {
   unlockAudio();
-  if (mode !== 'play' && mode !== 'finale') return;
+  if ((mode !== 'play' && mode !== 'finale') || !$('menu').hidden) return;
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   keys.add(e.code);
   if (e.code === 'Space' && !e.repeat) pressGun('key');
@@ -154,7 +154,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // 誤タップで画面が拡大しないようにする。iPhone は上の設定（viewport）を無視するので、ここでも止める
 const noZoom = { passive: false };
-document.addEventListener('touchstart', (e) => { if (!e.target.closest?.('button')) e.preventDefault(); }, noZoom); // ダブルタップ、長押しの虫めがね
+document.addEventListener('touchstart', (e) => { if (!e.target.closest?.('button, a, #menu')) e.preventDefault(); }, noZoom); // ダブルタップ、長押しの虫めがね
 document.addEventListener('touchmove', (e) => e.preventDefault(), noZoom);                                         // 2本指で広げる、画面のずれ
 for (const type of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(type, (e) => e.preventDefault(), noZoom);
 window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, noZoom);                            // PC のタッチパッド
@@ -199,7 +199,10 @@ $('move').addEventListener('pointerdown', (e) => { e.preventDefault(); unlockAud
 $('move').addEventListener('pointermove', (e) => { if (e.pointerId === pad.id) readPad(e); });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) $('move').addEventListener(type, (e) => { if (e.pointerId === pad.id) { pad.id = null; movePad(0, 0); } });
 $('start').addEventListener('click', startGame);
-$('end').addEventListener('click', () => { releaseAll(); reset(); setMode('title'); });
+// 「おわる」：選択を出す。まわりの暗いところを押すと花火の画面に戻る
+$('end').addEventListener('click', () => { releaseAll(); $('menu').hidden = false; });
+$('menu').addEventListener('click', (e) => { if (e.target === $('menu')) $('menu').hidden = true; });
+$('to-title').addEventListener('click', () => { releaseAll(); reset(); setMode('title'); });
 
 // ---- キョンシー ----
 function keepInside(pos) {
@@ -344,7 +347,7 @@ for (const type of ['pointerdown', 'pointerup', 'keydown']) window.addEventListe
 }, true);
 $('sky').addEventListener('pointerdown', () => { touched = true; });
 function updateHint(dt) {
-  restTime = keys.size || pad.id !== null ? 0 : restTime + dt;
+  restTime = keys.size || pad.id !== null || !$('menu').hidden ? 0 : restTime + dt;
   $('hint').classList.toggle('show', restTime >= HINT_IDLE);
   $('end').hidden = restTime < HINT_IDLE;
   $('tip').classList.toggle('show', !touched && restTime < HINT_IDLE);
