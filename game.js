@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const WAVES = [3, 3, 4];          // キョンシーの出てくる数（合計10体）
 const TOTAL = WAVES.reduce((a, b) => a + b);
 const VIEW_MOVE_TIME = 3;         // 倒し終わってから、花火の視点へ移る時間 (秒)
-const HINT_IDLE = 6;              // 花火の画面で、この秒数操作がなければ操作説明を出す
+const HINT_IDLE = 6;              // 花火の画面で、この秒数操作がなければ詳しい操作説明を出す
 const NEON_DELAY = 5;             // 花火の視点になってからネオンが出るまで (秒)
 const WALK_SPEED = 3.4, BACK_RATE = 0.7, TURN_RATE = 2.0;
 const FIRE_INTERVAL = 0.22, BEAM_RANGE = 45;
@@ -100,7 +100,7 @@ function reset() {
   viewFrom = null;
   camYaw = 0;
   $('count').querySelector('b').textContent = TOTAL;
-  $('neon').hidden = $('end').hidden = $('hint').hidden = true;
+  $('neon').hidden = $('end').hidden = $('tip').hidden = $('hint').hidden = true;
   placeEarth();
 }
 
@@ -325,19 +325,22 @@ function allClear() {
   });
   later(1.1 + VIEW_MOVE_TIME, startFinale);
 }
-// 操作がない時間を数えて、操作説明を出し入れする
-let restTime = 0;
+// クリア直後は「画面タップで花火」だけ。画面をタップすると消える。しばらく操作がなければ詳しい説明を出す
+let restTime = 0, touched = false;
 for (const type of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(type, () => { restTime = 0; }, true);
+$('sky').addEventListener('pointerdown', () => { touched = true; });
 function updateHint(dt) {
   restTime = keys.size || pad.id !== null ? 0 : restTime + dt;
   $('hint').classList.toggle('show', restTime >= HINT_IDLE);
+  $('tip').classList.toggle('show', !touched && restTime < HINT_IDLE);
 }
 function startFinale() {
   restTime = 0;
+  touched = false;
   $('hint').classList.remove('show');
   setMode('finale');
   FireworkScreen.clear();
-  $('sky').hidden = $('hint').hidden = $('end').hidden = false;
+  $('sky').hidden = $('tip').hidden = $('hint').hidden = $('end').hidden = false;
   later(NEON_DELAY, () => { $('neon').hidden = false; playSquish(); });
 }
 // 花火の視点：左下に小さくロボットの後ろ姿、上の真ん中に大きな地球、下に少しだけ月面
@@ -381,7 +384,7 @@ const earthOffset = new THREE.Vector3();
 function placeEarth() {
   const v = THREE.MathUtils.degToRad(camera.fov), h = 2 * Math.atan(Math.tan(v / 2) * camera.aspect);
   if (viewFrom) return;    // 花火の視点では finalePose() が決める
-  const yaw = Math.min(0.24, h * 0.16), rise = 0.27;
+  const yaw = Math.min(0.24, h * 0.16), rise = 0.385;
   earthOffset.set(Math.sin(yaw) * Math.cos(rise), Math.sin(rise), Math.cos(yaw) * Math.cos(rise)).multiplyScalar(800);
   earth.scale.setScalar(105);
 }

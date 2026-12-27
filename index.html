@@ -13,9 +13,9 @@
   [hidden] { display: none !important; }
 
   /* タイトル */
-  #title { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;
+  #title { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center;
     padding: max(4vh, env(safe-area-inset-top)) 16px max(6vh, env(safe-area-inset-bottom)); box-sizing: border-box; }
-  #title h1 { margin: 0; font-size: clamp(32px, min(8vw, 13vh), 64px); line-height: 1.15; font-weight: 800; text-shadow: 0 2px 18px #000; }
+  #title h1 { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); margin: 0; font-size: clamp(32px, min(8vw, 13vh), 64px); line-height: 1.15; font-weight: 800; text-shadow: 0 0 4px rgba(0,0,0,.8), 0 2px 18px #000; }
   #title h1 span { display: inline-block; }
   @media (orientation: portrait) { #title h1 { font-size: 11.5vw; } #title h1 span { display: block; } }
   #title p { margin: 0 0 16px; font-size: 15px; line-height: 1.8; text-shadow: 0 0 6px #000, 0 0 6px #000; }
@@ -42,11 +42,12 @@
 
   /* 花火の画面 */
   #sky { z-index: 2; width: 100%; height: 100%; opacity: 0; /* 操作を受けるだけ。絵は3Dの中に貼る */ -webkit-touch-callout: none; }
-  /* 操作説明：しばらく操作がないときだけ出す（game.js の updateHint） */
-  #hint { position: fixed; z-index: 3; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); padding: 8px 16px; border-radius: 10px; background: rgba(0,0,0,.6);
+  /* 操作説明：#tip はクリア直後のひとこと、#hint は操作がないときの詳しい説明（game.js の updateHint） */
+  #tip, #hint { position: fixed; z-index: 3; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); padding: 8px 16px; border-radius: 10px; background: rgba(0,0,0,.6);
     text-align: center; font-size: 14px; line-height: 1.7; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .5s; }
-  #hint.show { opacity: 1; }
-  @media (orientation: portrait) { #hint { bottom: auto; top: calc(12px + env(safe-area-inset-top, 0px)); } }
+  #tip { font-size: 20px; font-weight: 700; }
+  #tip.show, #hint.show { opacity: 1; }
+  @media (orientation: portrait) { #tip, #hint { bottom: auto; top: calc(12px + env(safe-area-inset-top, 0px)); } }
   #neon { position: fixed; z-index: 3; left: 0; right: 0; bottom: 23vh; text-align: center; pointer-events: none; font-weight: 700; line-height: 1.12; white-space: nowrap; }
   #neon span { display: inline-block; font-size: min(8.4vw, 12vh); letter-spacing: .02em; color: #ffe9f6;
     text-shadow: 0 0 4px #fff, 0 0 10px #ff4fb4, 0 0 22px #ff2a9d, 0 0 46px #ff0a86, 0 0 90px #ff0a86; }
@@ -96,6 +97,7 @@
 </div>
 
 <canvas id="sky" hidden aria-label="タップで花火、長押しで大きい花火"></canvas>
+<div id="tip" hidden>画面タップで花火</div>
 <div id="hint" hidden>タップ：花火　長押し：大きい花火<br>上へスワイプ：打ち上げ花火<br>下へスワイプ：ナイアガラ　●：歩く</div>
 <div id="neon" hidden><span>ハッピー</span><span>ニューイヤー</span><b>2027</b></div>
 <button id="end" type="button" hidden>おわる</button>
