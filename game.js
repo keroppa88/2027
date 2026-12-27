@@ -11,7 +11,7 @@ const VIEW_MOVE_TIME = 3;         // 倒し終わってから、花火の視点�
 const HINT_IDLE = 6;              // 花火の画面で、この秒数操作がなければ詳しい操作説明を出す
 const NEON_DELAY = 5;             // 花火の視点になってからネオンが出るまで (秒)
 const OMIKUJI_DELAY = 2;          // ネオンが出てから、おみくじボタンが出るまで (秒)
-const OMIKUJI = [['超吉', 30], ['巨吉', 30], ['大吉', 10], ['中吉', 10], ['小吉', 10], ['末吉', 10]]; // 結果と確率 (%)
+const OMIKUJI = [['超吉', 15], ['巨吉', 15], ['大吉', 20], ['中吉', 20], ['小吉', 20], ['末吉', 10]]; // 結果と確率 (%)
 const WALK_SPEED = 3.4, BACK_RATE = 0.7, TURN_RATE = 2.0;
 const FIRE_INTERVAL = 0.22, BEAM_RANGE = 45;
 const HOLD_TO_REPEAT = 0.35;      // 銃ボタンをこれだけ押し続けると連射 (秒)

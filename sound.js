@@ -256,7 +256,7 @@ function stopSlot() {
 // 結果の「チーン」：おりんのように長く響く
 function playChime() {
   if (!ready()) return;
-  const t = ctx.currentTime;
-  for (const [ratio, peak, dur] of [[1, 0.42, 3.2], [1.003, 0.25, 3.0], [2.74, 0.24, 1.7], [5.3, 0.13, 0.8], [8.6, 0.07, 0.3]]) tone('sine', t, 1480 * ratio, 1480 * ratio, dur, peak);
-  noise(t, 'highpass', 6000, 0.7, 0.03, 0.15);
+  const t = ctx.currentTime, pitch = 2220, volume = 2 / 3;   // 音の高さ (Hz) と音量
+  for (const [ratio, peak, dur] of [[1, 0.42, 3.2], [1.003, 0.25, 3.0], [2.74, 0.24, 1.7], [5.3, 0.13, 0.8], [8.6, 0.07, 0.3]]) tone('sine', t, pitch * ratio, pitch * ratio, dur, peak * volume);
+  noise(t, 'highpass', 6000, 0.7, 0.03, 0.15 * volume);
 }
