@@ -123,7 +123,7 @@ const gunHolders = new Set();           // 銃ボタンを押しているもの�
 const touchDevice = window.matchMedia('(any-pointer: coarse)').matches;
 if (touchDevice) document.body.classList.add('touch');
 if (!touchDevice) $('hint').innerHTML = 'クリック：花火　長押し：大きい花火<br>上へドラッグ：打ち上げ花火　下へドラッグ：ナイアガラ<br>W A S D / 矢印キー：歩く';
-if (!touchDevice) $('howto').textContent = '移動：W A S D / 矢印キー　銃：スペース / クリック　視点：ドラッグ';
+if (!touchDevice) $('howto').textContent = '移動：W A S D / 矢印キー　光線銃：スペース / クリック　視点：ドラッグ';
 const held = (...codes) => codes.some((c) => keys.has(c));
 
 // 1回目で構え、構えていれば撃つ
