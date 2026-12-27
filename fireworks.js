@@ -1,7 +1,7 @@
 /*
  * 最後の花火画面。「夜空の花火.html」の花火・音・操作を、背景を透明にしたもの。
  * ここで描いた絵を space.js の buildFireworkSky が、地球の手前・月面とロボットの奥に貼る。
- * タップ：花火 ／ 1秒長押し：特大
+ * タップ：花火 ／ 1秒長押し：特大 ／ 下から上へスワイプ：打ち上げ花火 ／ 上から下へスワイプ：ナイアガラ
  */
 const FireworkScreen = (() => {
 const cv=document.getElementById('sky'), ctx=cv.getContext('2d');
@@ -90,8 +90,43 @@ function bigBang(){
   eg.gain.setValueAtTime(0,t); eg.gain.linearRampToValueAtTime(.5,te); eg.gain.exponentialRampToValueAtTime(.001,te+3.2);
   e.connect(ef).connect(eg).connect(out); e.start(t); e.stop(te+3.4);
 }
+function crackle(sec){
+  if(!audio()) return;
+  const t=ac.currentTime, buf=noise(.05).buffer;
+  const hp=ac.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=1800; hp.connect(out);
+  // ぱらぱら：短いはじける音を不規則に並べる
+  let tt=t;
+  while(tt<t+sec+.6){
+    tt+=rnd(.015,.07);
+    const s=ac.createBufferSource(), g=ac.createGain(), fade=tt>t+sec?Math.max(0,1-(tt-t-sec)/.6):1;
+    s.buffer=buf; s.playbackRate.value=rnd(.6,1.4);
+    g.gain.setValueAtTime(rnd(.08,.35)*fade,tt); g.gain.exponentialRampToValueAtTime(.001,tt+rnd(.008,.03));
+    s.connect(g).connect(hp); s.start(tt); s.stop(tt+.05);
+  }
+  // 背景のさーっという音
+  const h=noise(sec+.6), hb=ac.createBiquadFilter(), hg=ac.createGain();
+  hb.type='bandpass'; hb.frequency.value=5000; hb.Q.value=.7;
+  hg.gain.setValueAtTime(0,t); hg.gain.linearRampToValueAtTime(.04,t+.3); hg.gain.setValueAtTime(.04,t+sec); hg.gain.exponentialRampToValueAtTime(.001,t+sec+.6);
+  h.connect(hb).connect(hg).connect(out); h.start(t); h.stop(t+sec+.6);
+}
+function whistle(sec){
+  if(!audio()) return;
+  const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(1500,t); o.frequency.exponentialRampToValueAtTime(700,t+sec);
+  lfo.frequency.value=14; lg.gain.value=25; lfo.connect(lg).connect(o.frequency);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.18,t+.15); g.gain.setValueAtTime(.18,t+sec*.7); g.gain.exponentialRampToValueAtTime(.001,t+sec);
+  o.connect(g).connect(out); o.start(t); o.stop(t+sec); lfo.start(t); lfo.stop(t+sec);
+  const n=noise(sec),bp=ac.createBiquadFilter(),ng=ac.createGain();
+  bp.type='bandpass'; bp.frequency.setValueAtTime(3000,t); bp.Q.value=2; ng.gain.setValueAtTime(.05,t); ng.gain.exponentialRampToValueAtTime(.001,t+sec);
+  n.connect(bp).connect(ng).connect(out); n.start(t); n.stop(t+sec);
+}
+
 /* ---------- 花火 ---------- */
-let stars=[], glows=[];
+let stars=[],glows=[],rockets=[],trails=[],niagaras=[],falls=[];
+const YEL=(()=>{const c=off(16),g=c.getContext('2d'),gr=g.createRadialGradient(8,8,0,8,8,8);
+  gr.addColorStop(0,'rgba(255,244,210,1)');gr.addColorStop(.35,'rgba(240,180,60,.9)');gr.addColorStop(1,'rgba(200,130,30,0)');   // 金色
+  g.fillStyle=gr;g.fillRect(0,0,16,16);return c;})();
+function niagara(cx,cy){ niagaras.push({age:0,dur:2,cx,cy}); crackle(2); }
 let flash=0, shake=0;
 function burst(x,y,sound=true,big=false){
   const n=big?6+(Math.random()*2|0):3+(Math.random()*3|0);   // 通常3〜5重、特大6〜7重
@@ -116,6 +151,12 @@ function burst(x,y,sound=true,big=false){
   glows.push({x,y,r:base*1.6,col:`${r},${g},${b}`,v:1});
   if(sound) big?bigBang():bang(5);            // 音はすべてドーン（特大はどーーン）
 }
+function launch(x){
+  const sec=3, ty=H*rnd(.14,.3);
+  rockets.push({x,y:H+5,sx:x,sy:H+5,tx:x+rnd(-30,30)*S,ty,age:0,dur:sec});
+  whistle(sec);
+}
+
 function step(dt){
   for(const s of stars){
     s.age+=dt; const k=Math.exp(-dt*1.7);
@@ -123,8 +164,31 @@ function step(dt){
     s.x+=s.vx*dt; s.y+=s.vy*dt;
   }
   stars=stars.filter(s=>s.age<s.life);
+  for(const r of rockets){
+    r.age+=dt; const k=Math.min(1,r.age/r.dur), e=1-(1-k)**2.2;
+    r.x=r.sx+(r.tx-r.sx)*e+Math.sin(r.age*9)*1.5*S; r.y=r.sy+(r.ty-r.sy)*e;
+    for(let i=0;i<2;i++) trails.push({x:r.x+rnd(-1.5,1.5)*S,y:r.y,vx:rnd(-15,15)*S,vy:rnd(10,50)*S,age:0,life:rnd(.4,.9)});
+    if(k>=1){ r.done=true; burst(r.x,r.y); }
+  }
+  rockets=rockets.filter(r=>!r.done);
+  for(const n of niagaras){
+    n.age+=dt;
+    if(n.age<n.dur){
+      // 台形：上は画面の1/5幅、下は画面の半分幅に広がる
+      const cnt=Math.round(300*dt), top=W/10, bottom=W/4, T=Math.sqrt(2*Math.max(H-n.cy,H*.2)/(260*S));
+      for(let i=0;i<cnt;i++){
+        const o=rnd(-top,top);
+        falls.push({x:n.cx+o,y:n.cy+rnd(-4,4)*S,vx:o/top*(bottom-top)/T+rnd(-8,8)*S,vy:rnd(0,40)*S,sz:rnd(1.6,3.2)*S});
+      }
+    }
+  }
+  niagaras=niagaras.filter(n=>n.age<n.dur);
+  for(const p of falls){ p.vy+=260*S*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; }
+  falls=falls.filter(p=>p.y<H+10);
+  for(const t of trails){ t.age+=dt; t.x+=t.vx*dt; t.y+=t.vy*dt; }
+  trails=trails.filter(t=>t.age<t.life);
   // 1秒押し続けたら自動で特大花火
-  if(down && !down.fired && performance.now()-down.t>=1000){
+  if(down && !down.moved && !down.fired && performance.now()-down.t>=1000){
     down.fired=true; burst(down.x,down.y,true,true);
   }
   flash*=Math.exp(-dt*7); shake*=Math.exp(-dt*4);
@@ -151,8 +215,15 @@ function draw(){
     const z=s.sz*(1.2-k*.5);
     ctx.drawImage(SPR[k<s.changeAt?s.col:s.col2],s.x-z,s.y-z,z*2,z*2);
   }
+  for(const p of falls){
+    let a=p.y<H*.85?1:Math.max(0,(H-p.y)/(H*.15));
+    if(Math.random()<.3) a*=.25;
+    ctx.globalAlpha=a; ctx.drawImage(YEL,p.x-p.sz,p.y-p.sz,p.sz*2,p.sz*2);
+  }
+  for(const t of trails){ ctx.globalAlpha=1-t.age/t.life; ctx.drawImage(GOLD,t.x-3*S,t.y-3*S,6*S,6*S); }
+  for(const r of rockets){ ctx.globalAlpha=1; ctx.drawImage(GOLD,r.x-6*S,r.y-6*S,12*S,12*S); }
   // 長押し中のため表示
-  if(down && !down.fired){
+  if(down && !down.moved && !down.fired){
     const k=Math.min(1,(performance.now()-down.t)/1000);
     if(k>.08){
       const full=k>=1, R=(14+k*26)*S;
@@ -169,17 +240,24 @@ function draw(){
 
 /* ---------- 操作 ---------- */
 let down=null;
-cv.addEventListener('pointerdown',e=>{ audio(); down={x:e.clientX,y:e.clientY,t:performance.now()}; });
+cv.addEventListener('pointerdown',e=>{ audio(); down={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),moved:false}; });
+cv.addEventListener('pointermove',e=>{       // 指が動いたら長押しではなくスワイプ
+  if(down && e.pointerId===down.id && Math.hypot(e.clientX-down.x,e.clientY-down.y)>20) down.moved=true;
+});
 cv.addEventListener('pointerup',e=>{
-  if(!down) return;
-  if(!down.fired) burst(down.x,down.y);         // 特大花火が出たあとは何もしない
+  if(!down || e.pointerId!==down.id) return;
+  const d=down, dx=e.clientX-d.x, dy=e.clientY-d.y, vertical=Math.abs(dy)>50 && Math.abs(dy)>Math.abs(dx);
   down=null;
+  if(d.fired) return;                          // 特大花火は発動済み
+  if(vertical && dy<0) launch(d.x);            // 下から上へ
+  else if(vertical) niagara(d.x,d.y);          // 上から下へ
+  else burst(d.x,d.y);                         // タップ
 });
 cv.addEventListener('pointercancel',()=>{ down=null; });
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 
 function clear(){
-  stars=[]; glows=[]; flash=shake=0; down=null; api.screen.style.transform=''; ctx.clearRect(0,0,W,H);
+  stars=[]; glows=[]; rockets=[]; trails=[]; niagaras=[]; falls=[]; flash=shake=0; down=null; api.screen.style.transform=''; ctx.clearRect(0,0,W,H);
 }
 const api={ update(dt){ step(dt); draw(); }, clear, canvas:cv, screen:cv, onBurst:null };
 return api;

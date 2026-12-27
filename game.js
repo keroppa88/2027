@@ -1,5 +1,5 @@
 /*
- * ハッピーニューイヤー2027（月面でキョンシー10体を撃退する正月ゲーム）
+ * お正月2027（月面でキョンシー10体を撃退する正月ゲーム）
  * 流れ：title（タイトル）→ play（10体を撃退）→ clear（達成音、視点の移動）→ finale（歩く、タップで花火、5秒後にネオン。「おわる」でタイトルへ）
  */
 const $ = (id) => document.getElementById(id);
@@ -116,7 +116,7 @@ const pad = { id: null, x: 0, y: 0 };   // 左下の十字：-1..1
 const gunHolders = new Set();           // 銃ボタンを押しているもの（指、マウス、スペースキー）
 const touchDevice = window.matchMedia('(any-pointer: coarse)').matches;
 if (touchDevice) document.body.classList.add('touch');
-if (!touchDevice) $('hint').textContent = 'クリック：花火　長押し：大きい花火　W A S D / 矢印キー：歩く';
+if (!touchDevice) $('hint').innerHTML = 'クリック：花火　長押し：大きい花火　上へドラッグ：打ち上げ花火　下へドラッグ：ナイアガラ<br>W A S D / 矢印キー：歩く';
 if (!touchDevice) $('howto').textContent = '移動：W A S D / 矢印キー　銃：スペース / クリック　視点：ドラッグ';
 const held = (...codes) => codes.some((c) => keys.has(c));
 

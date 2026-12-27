@@ -181,7 +181,7 @@ function buildEarth(scene) {
     uniforms: { tex: { value: noiseTexture() }, time: { value: 0 }, right: { value: new THREE.Vector3() }, up: { value: new THREE.Vector3() }, front: { value: new THREE.Vector3() } },
     vertexShader: `
       varying vec2 q;
-      void main() { q = position.xy * 1.2; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy * 1.2, 0.0, 1.0); }`,
+      void main() { q = position.xy * 1.4; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy * 1.4, 0.0, 1.0); }`,
     fragmentShader: `
       precision highp float; precision highp sampler3D;
       uniform sampler3D tex; uniform float time; uniform vec3 right, up, front;
@@ -220,9 +220,15 @@ function buildEarth(scene) {
       void main() {
         float r = length(q);
         vec3 lightDir = normalize(right * -0.45 + up * 0.5 + front * 0.85);
-        if (r > 1.0) {                                                   // 外側ににじむ青い光
-          float g = exp(-(r - 1.0) * 26.0) * smoothstep(1.2, 1.1, r);
-          gl_FragColor = vec4(0.35, 0.62, 1.0, g * 0.5);
+        // 球を包む空気のモヤ。ゆっくり流れて、濃いところと薄いところができる
+        vec2 way = q / max(r, 0.001);
+        float drift = n3(vec3(way * 2.4, time * 0.10)) * 0.6 + n3(vec3(way * 6.0, r * 7.0 - time * 0.16)) * 0.4;
+        float sunny = 0.70 + 0.30 * smoothstep(-0.8, 0.8, dot(way, normalize(vec2(-0.45, 0.5))));
+        if (r > 1.0) {
+          float h = r - 1.0;
+          float a = exp(-h * 34.0) * 0.36 + exp(-h * 8.0) * (0.24 + 0.72 * drift);
+          a *= sunny * smoothstep(0.38, 0.16, h);
+          gl_FragColor = vec4(mix(vec3(0.72, 0.87, 1.0), vec3(0.28, 0.55, 1.0), smoothstep(0.0, 0.16, h)), a);
           return;
         }
         // ガラスの屈折で、中の球は縁ほど引き伸ばされて見える
@@ -260,7 +266,9 @@ function buildEarth(scene) {
         float sp = max(0.0, dot(glass, halfway));
         c += vec3(1.0) * (pow(sp, 900.0) * 0.9 + pow(sp, 60.0) * 0.20);
         c += vec3(0.5, 0.75, 1.0) * 0.28 * smoothstep(0.04, 0.0, abs(length(q - vec2(-0.05, 0.05)) - 0.90)) * smoothstep(0.1, 1.0, dot(normalize(q), vec2(0.7, -0.7)));
-        gl_FragColor = vec4(c, smoothstep(1.0, 0.99, r) * 0.5 + 0.5);
+        c = mix(c, vec3(0.70, 0.86, 1.0), smoothstep(0.78, 1.0, r) * (0.15 + 0.45 * drift) * sunny); // 縁にかかるモヤ
+        c = mix(c, vec3(0.72, 0.87, 1.0) * min(1.0, (0.60 + 0.72 * drift) * sunny), smoothstep(0.955, 1.0, r)); // 外のモヤへなめらかにつなぐ
+        gl_FragColor = vec4(c, 1.0);
       }`,
   });
   const disc = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
