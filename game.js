@@ -1,5 +1,5 @@
 /*
- * お正月2027（月面でキョンシー10体を撃退する正月ゲーム）
+ * ハッピーニューイヤー2027（月面でキョンシー10体を撃退する正月ゲーム）
  * 流れ：title（タイトル）→ play（10体を撃退）→ clear（達成音、視点の移動）→ finale（歩く、タップで花火、5秒後にネオン。「おわる」でタイトルへ）
  */
 const $ = (id) => document.getElementById(id);
@@ -8,6 +8,7 @@ const $ = (id) => document.getElementById(id);
 const WAVES = [3, 3, 4];          // キョンシーの出てくる数（合計10体）
 const TOTAL = WAVES.reduce((a, b) => a + b);
 const VIEW_MOVE_TIME = 3;         // 倒し終わってから、花火の視点へ移る時間 (秒)
+const HINT_IDLE = 6;              // 花火の画面で、この秒数操作がなければ操作説明を出す
 const NEON_DELAY = 5;             // 花火の視点になってからネオンが出るまで (秒)
 const WALK_SPEED = 3.4, BACK_RATE = 0.7, TURN_RATE = 2.0;
 const FIRE_INTERVAL = 0.22, BEAM_RANGE = 45;
@@ -116,7 +117,7 @@ const pad = { id: null, x: 0, y: 0 };   // 左下の十字：-1..1
 const gunHolders = new Set();           // 銃ボタンを押しているもの（指、マウス、スペースキー）
 const touchDevice = window.matchMedia('(any-pointer: coarse)').matches;
 if (touchDevice) document.body.classList.add('touch');
-if (!touchDevice) $('hint').innerHTML = 'クリック：花火　長押し：大きい花火　上へドラッグ：打ち上げ花火　下へドラッグ：ナイアガラ<br>W A S D / 矢印キー：歩く';
+if (!touchDevice) $('hint').innerHTML = 'クリック：花火　長押し：大きい花火<br>上へドラッグ：打ち上げ花火　下へドラッグ：ナイアガラ<br>W A S D / 矢印キー：歩く';
 if (!touchDevice) $('howto').textContent = '移動：W A S D / 矢印キー　銃：スペース / クリック　視点：ドラッグ';
 const held = (...codes) => codes.some((c) => keys.has(c));
 
@@ -324,11 +325,20 @@ function allClear() {
   });
   later(1.1 + VIEW_MOVE_TIME, startFinale);
 }
+// 操作がない時間を数えて、操作説明を出し入れする
+let restTime = 0;
+for (const type of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(type, () => { restTime = 0; }, true);
+function updateHint(dt) {
+  restTime = keys.size || pad.id !== null ? 0 : restTime + dt;
+  $('hint').classList.toggle('show', restTime >= HINT_IDLE);
+}
 function startFinale() {
+  restTime = 0;
+  $('hint').classList.remove('show');
   setMode('finale');
   FireworkScreen.clear();
   $('sky').hidden = $('hint').hidden = $('end').hidden = false;
-  later(NEON_DELAY, () => { $('hint').hidden = true; $('neon').hidden = false; playSquish(); });
+  later(NEON_DELAY, () => { $('neon').hidden = false; playSquish(); });
 }
 // 花火の視点：左下に小さくロボットの後ろ姿、上の真ん中に大きな地球、下に少しだけ月面
 const finaleView = new THREE.PerspectiveCamera();
@@ -495,7 +505,7 @@ function update(dt) {
   updateCamera(dt);
   if (mode === 'play') updateArrows();
   fireworkSky.visible = mode === 'finale';
-  if (mode === 'finale') { FireworkScreen.update(dt); fireworkSky.map.needsUpdate = true; }
+  if (mode === 'finale') { updateHint(dt); FireworkScreen.update(dt); fireworkSky.map.needsUpdate = true; }
   updateEffects(dt);
   earth.position.copy(camera.position).add(earthOffset);
   earth.update(dt, camera);

@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>お正月2027</title>
+<title>ハッピーニューイヤー2027</title>
 <meta name="claude:search" content="月面を舞台にした2027年の正月用3Dミニゲーム。ロボットを操作してキョンシー10体を光線銃で撃退すると、大きな地球を見上げる場面に変わり、タップした場所に花火が炸裂する。ハッピーニューイヤー2027のネオンが灯ったあとも、好きなだけ歩いて花火を上げられる。New Year moon shooting game with fireworks.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <link rel="icon" href="data:,">
@@ -17,7 +17,7 @@
     padding: max(4vh, env(safe-area-inset-top)) 16px max(6vh, env(safe-area-inset-bottom)); box-sizing: border-box; }
   #title h1 { margin: 0; font-size: clamp(32px, min(8vw, 13vh), 64px); line-height: 1.15; font-weight: 800; text-shadow: 0 2px 18px #000; }
   #title h1 span { display: inline-block; }
-  @media (orientation: portrait) { #title h1 { font-size: 17vw; } #title h1 span { display: block; } }
+  @media (orientation: portrait) { #title h1 { font-size: 11.5vw; } #title h1 span { display: block; } }
   #title p { margin: 0 0 16px; font-size: 15px; line-height: 1.8; text-shadow: 0 0 6px #000, 0 0 6px #000; }
   button { font: inherit; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   #start { padding: 14px 52px; border: 0; border-radius: 6px; background: #d8232f; font-size: 20px; font-weight: 700; }
@@ -42,7 +42,11 @@
 
   /* 花火の画面 */
   #sky { z-index: 2; width: 100%; height: 100%; opacity: 0; /* 操作を受けるだけ。絵は3Dの中に貼る */ -webkit-touch-callout: none; }
-  #hint { position: fixed; z-index: 3; left: 0; right: 0; bottom: 34vh; text-align: center; font-size: 14px; line-height: 1.8; text-shadow: 0 0 6px #000; pointer-events: none; }
+  /* 操作説明：しばらく操作がないときだけ出す（game.js の updateHint） */
+  #hint { position: fixed; z-index: 3; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); padding: 8px 16px; border-radius: 10px; background: rgba(0,0,0,.6);
+    text-align: center; font-size: 14px; line-height: 1.7; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .5s; }
+  #hint.show { opacity: 1; }
+  @media (orientation: portrait) { #hint { bottom: auto; top: calc(12px + env(safe-area-inset-top, 0px)); } }
   #neon { position: fixed; z-index: 3; left: 0; right: 0; bottom: 23vh; text-align: center; pointer-events: none; font-weight: 700; line-height: 1.12; white-space: nowrap; }
   #neon span { display: inline-block; font-size: min(8.4vw, 12vh); letter-spacing: .02em; color: #ffe9f6;
     text-shadow: 0 0 4px #fff, 0 0 10px #ff4fb4, 0 0 22px #ff2a9d, 0 0 46px #ff0a86, 0 0 90px #ff0a86; }
@@ -71,7 +75,7 @@
 </head>
 <body>
 <div id="title">
-  <h1><span>お正月</span><span>2027</span></h1>
+  <h1><span>ハッピー</span><span>ニューイヤー</span><span>2027</span></h1>
   <div>
     <p id="howto">左の●：移動　右の銃：構える・撃つ<br>スワイプ：視点</p>
     <button id="start" type="button">START</button>
@@ -92,7 +96,7 @@
 </div>
 
 <canvas id="sky" hidden aria-label="タップで花火、長押しで大きい花火"></canvas>
-<div id="hint" hidden>タップ：花火　長押し：大きい花火<br>上へスワイプ：打ち上げ花火<br>下へスワイプ：ナイアガラ<br>左の●：歩く</div>
+<div id="hint" hidden>タップ：花火　長押し：大きい花火<br>上へスワイプ：打ち上げ花火<br>下へスワイプ：ナイアガラ　●：歩く</div>
 <div id="neon" hidden><span>ハッピー</span><span>ニューイヤー</span><b>2027</b></div>
 <button id="end" type="button" hidden>おわる</button>
 
