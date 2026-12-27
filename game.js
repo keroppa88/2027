@@ -328,7 +328,7 @@ function startFinale() {
   setMode('finale');
   FireworkScreen.clear();
   $('sky').hidden = $('hint').hidden = $('end').hidden = false;
-  later(NEON_DELAY, () => { $('hint').hidden = true; $('neon').hidden = false; });
+  later(NEON_DELAY, () => { $('hint').hidden = true; $('neon').hidden = false; playSquish(); });
 }
 // 花火の視点：左下に小さくロボットの後ろ姿、上の真ん中に大きな地球、下に少しだけ月面
 const finaleView = new THREE.PerspectiveCamera();

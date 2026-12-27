@@ -111,6 +111,45 @@ function playBurn() {
   tone('sawtooth', t, 180, 60, 0.2, 0.12);
 }
 
+// 文字が出るときの「ぶちゅぶちゅ」。1回分は、低くつぶれる「ぶ」＋吸いつくような「ちゅ」＋小さな泡
+function squish(t, volume) {
+  const k = 0.8 + Math.random() * 0.45;                       // 1回ごとに高さを変える
+  // ぶ：低い音を、ぬめっとこもらせる
+  const osc = ctx.createOscillator(), low = ctx.createBiquadFilter();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(75 * k, t);
+  osc.frequency.exponentialRampToValueAtTime(170 * k, t + 0.09);
+  low.type = 'lowpass';
+  low.Q.value = 9;
+  low.frequency.setValueAtTime(220 * k, t);
+  low.frequency.exponentialRampToValueAtTime(900 * k, t + 0.09);
+  osc.connect(low).connect(envelope(t, 0.7 * volume, 0.12, 0.012));
+  osc.start(t);
+  osc.stop(t + 0.14);
+  // ちゅ：水っぽい雑音の高さを、一気に上げて少し戻す
+  const at = t + 0.06, src = ctx.createBufferSource(), wet = ctx.createBiquadFilter();
+  src.buffer = noiseBuffer;
+  wet.type = 'bandpass';
+  wet.Q.value = 7;
+  wet.frequency.setValueAtTime(500 * k, at);
+  wet.frequency.exponentialRampToValueAtTime(2700 * k, at + 0.08);
+  wet.frequency.exponentialRampToValueAtTime(1500 * k, at + 0.13);
+  src.connect(wet).connect(envelope(at, 3.4 * volume, 0.14, 0.03));
+  src.start(at, Math.random() * 2);
+  src.stop(at + 0.16);
+  // 泡：ぷちっと上がる短い音
+  for (let i = 0; i < 4; i++) {
+    const f = (350 + Math.random() * 700) * k;
+    tone('sine', t + 0.03 + Math.random() * 0.14, f, f * 2.1, 0.035, 0.32 * volume);
+  }
+}
+// 文字の点滅（index.html の neon）に合わせて鳴らす
+function playSquish() {
+  if (!ready()) return;
+  const t = ctx.currentTime;
+  for (const [at, volume] of [[0.1, 0.7], [0.36, 0.8], [0.6, 0.6], [0.8, 1], [1.06, 0.8], [1.28, 0.7], [1.5, 1], [1.7, 0.8]]) squish(t + at, volume);
+}
+
 // 銃を構える「カチャ」
 function playArm() {
   if (!ready()) return;
