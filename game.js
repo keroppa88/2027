@@ -152,6 +152,13 @@ window.addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'S
 window.addEventListener('blur', releaseAll);
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
+// 誤タップで画面が拡大しないようにする。iPhone は上の設定（viewport）を無視するので、ここでも止める
+const noZoom = { passive: false };
+document.addEventListener('touchstart', (e) => { if (!e.target.closest?.('button')) e.preventDefault(); }, noZoom); // ダブルタップ、長押しの虫めがね
+document.addEventListener('touchmove', (e) => e.preventDefault(), noZoom);                                         // 2本指で広げる、画面のずれ
+for (const type of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(type, (e) => e.preventDefault(), noZoom);
+window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, noZoom);                            // PC のタッチパッド
+
 // 視点：画面のどこでもスワイプ（銃ボタンを押したままずらしてもよい）
 const drags = new Map();
 function look(e) {

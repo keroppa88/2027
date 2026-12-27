@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <title>ハッピーニューイヤー2027</title>
 <meta name="claude:search" content="月面を舞台にした2027年の正月用3Dミニゲーム。ロボットを操作してキョンシー10体を光線銃で撃退すると、大きな地球を見上げる場面に変わり、タップした場所に花火が炸裂する。ハッピーニューイヤー2027のネオンが灯ったあとも、好きなだけ歩いて花火を上げられる。New Year moon shooting game with fireworks.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <link rel="icon" href="data:,">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff; }
   body { font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   canvas { position: fixed; inset: 0; display: block; touch-action: none; }
+  html, body, body * { touch-action: none; }  /* ダブルタップや2本指で拡大させない */
   [hidden] { display: none !important; }
 
   /* タイトル */
@@ -65,7 +66,7 @@
   }
   @media (prefers-reduced-motion: reduce) { #neon span, #neon b { animation: none; } }
   /* おみくじ：窓の中を文字のドラム（#reel）が縦に回る */
-  #omikuji { position: absolute; top: calc(100% + 10px); left: 50%; width: 5.4em; height: 1.5em; margin-left: -2.7em; padding: 0; box-sizing: content-box; overflow: hidden; pointer-events: auto; touch-action: manipulation;
+  #omikuji { position: absolute; top: calc(100% + 10px); left: 50%; width: 5.4em; height: 1.5em; margin-left: -2.7em; padding: 0; box-sizing: content-box; overflow: hidden; pointer-events: auto;
     border: 3px solid #ffd76a; border-radius: 10px; background: #d8232f; color: #fff; font-size: clamp(18.7px, 3.9vh, 28.9px); font-weight: 800; line-height: 1.5; box-shadow: 0 0 18px rgba(255,190,60,.55); animation: appear .4s ease-out; }
   #omikuji div div { height: 1.5em; }
   #omikuji.spin, #omikuji.hit { background: #fffaf0; color: #c8141f; }
