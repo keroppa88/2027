@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const WAVES = [3, 3, 4];          // キョンシーの出てくる数（合計10体）
 const TOTAL = WAVES.reduce((a, b) => a + b);
 const VIEW_MOVE_TIME = 3;         // 倒し終わってから、花火の視点へ移る時間 (秒)
-const HINT_IDLE = 6;              // 花火の画面で、この秒数操作がなければ詳しい操作説明を出す
+const HINT_IDLE = 2;              // 花火の画面で、この秒数操作がなければ詳しい操作説明を出す
 const NEON_DELAY = 5;             // 花火の視点になってからネオンが出るまで (秒)
 const OMIKUJI_DELAY = 2;          // ネオンが出てから、おみくじボタンが出るまで (秒)
 const OMIKUJI_SHOW = 5;           // 結果を出しておく時間 (秒)
