@@ -198,3 +198,65 @@ function stopMusic(fade = 0.8) {
 document.addEventListener('visibilitychange', () => {
   if (ctx) document.hidden ? ctx.suspend() : ctx.resume();
 });
+
+// おみくじの回転音：パチスロ風。レバーの「ガコッ」のあと、文字が1つ通るごとに電子音を鳴らす
+// speed: 1秒に通る文字の数、brake: 減速が始まる時間、end: 止まる時間 (秒)
+let slot = null;
+function playSlot(speed, brake, end) {
+  if (!ready()) return;
+  stopSlot();
+  const start = ctx.currentTime + 0.02;
+  slot = ctx.createGain();
+  slot.gain.value = 0.8;
+  slot.connect(master);
+  const beep = (type, t, f0, f1, dur, peak) => {
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f0, t);
+    osc.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(peak, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g).connect(slot);
+    osc.start(t);
+    osc.stop(t + dur);
+  };
+  beep('square', start, 190, 60, 0.1, 0.35);            // レバー
+  beep('triangle', start, 420, 1250, 0.22, 0.3);
+  const notes = [659, 784, 988, 1175, 1319, 1175, 988, 784];
+  const total = speed * (brake + end) / 2, stopping = end - brake;
+  for (let i = 1; i <= total; i++) {
+    const linear = i / speed;                            // i 番目の文字が窓を通る時間
+    const left = Math.max(0, 1 - 2 * (linear - brake) / stopping);
+    const t = linear <= brake ? linear : brake + stopping * (1 - Math.sqrt(left));
+    const f = notes[i % notes.length];
+    beep('square', start + t, f, f, 0.06, 0.22);        // ピロピロ
+    beep('triangle', start + t, 210, 90, 0.04, 0.4);     // カタカタ
+  }
+  // リールのうなり
+  const hum = ctx.createOscillator(), low = ctx.createBiquadFilter(), g = ctx.createGain();
+  hum.type = 'sawtooth';
+  hum.frequency.setValueAtTime(60, start);
+  hum.frequency.linearRampToValueAtTime(118, start + 0.35);
+  hum.frequency.setValueAtTime(118, start + brake);
+  hum.frequency.linearRampToValueAtTime(45, start + end);
+  low.type = 'lowpass';
+  low.frequency.value = 480;
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.linearRampToValueAtTime(0.11, start + 0.2);
+  g.gain.setValueAtTime(0.11, start + brake);
+  g.gain.linearRampToValueAtTime(0.0001, start + end);
+  hum.connect(low).connect(g).connect(slot);
+  hum.start(start);
+  hum.stop(start + end);
+}
+function stopSlot() {
+  slot?.disconnect();
+  slot = null;
+}
+// 結果の「チーン」：おりんのように長く響く
+function playChime() {
+  if (!ready()) return;
+  const t = ctx.currentTime;
+  for (const [ratio, peak, dur] of [[1, 0.42, 3.2], [1.003, 0.25, 3.0], [2.74, 0.24, 1.7], [5.3, 0.13, 0.8], [8.6, 0.07, 0.3]]) tone('sine', t, 1480 * ratio, 1480 * ratio, dur, peak);
+  noise(t, 'highpass', 6000, 0.7, 0.03, 0.15);
+}

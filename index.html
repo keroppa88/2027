@@ -47,6 +47,8 @@
     text-align: center; font-size: 14px; line-height: 1.7; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .5s; }
   #tip { font-size: 20px; font-weight: 700; }
   #tip.show, #hint.show { opacity: 1; }
+  @media (orientation: landscape) { #hint { left: 16px; top: 16px; bottom: auto; transform: none; } } /* ネオンとおみくじに重ならない左上 */
+  @media (orientation: landscape) and (max-height: 500px) { #tip { left: 16px; top: 16px; bottom: auto; transform: none; } }
   @media (orientation: portrait) { #tip, #hint { bottom: auto; top: calc(12px + env(safe-area-inset-top, 0px)); } }
   #neon { position: fixed; z-index: 3; left: 0; right: 0; bottom: 23vh; text-align: center; pointer-events: none; font-weight: 700; line-height: 1.12; white-space: nowrap; }
   #neon span { display: inline-block; font-size: min(8.4vw, 12vh); letter-spacing: .02em; color: #ffe9f6;
@@ -57,11 +59,22 @@
   #neon b { animation-delay: .7s; }
   @keyframes neon { 0%, 7%, 13%, 24%, 30%, 52% { opacity: 0; } 8%, 12%, 25%, 29% { opacity: .8; } 53%, 60% { opacity: 1; } 61%, 66% { opacity: .35; } 67%, 100% { opacity: 1; } }
   @media (orientation: portrait) {
-    #neon { bottom: 26vh; }
-    #neon span { display: block; font-size: 15.2vw; }
-    #neon b { font-size: 29vw; }
+    #neon { bottom: 33vh; }
+    #neon span { display: block; font-size: min(13.6vw, 7.6vh); }
+    #neon b { font-size: min(24vw, 13vh); }
   }
   @media (prefers-reduced-motion: reduce) { #neon span, #neon b { animation: none; } }
+  /* おみくじ：窓の中を文字のドラム（#reel）が縦に回る */
+  #omikuji { position: absolute; top: calc(100% + 10px); left: 50%; width: 5.4em; height: 1.5em; margin-left: -2.7em; padding: 0; box-sizing: content-box; overflow: hidden; pointer-events: auto; touch-action: manipulation;
+    border: 3px solid #ffd76a; border-radius: 10px; background: #d8232f; color: #fff; font-size: clamp(22px, 4.6vh, 34px); font-weight: 800; line-height: 1.5; box-shadow: 0 0 18px rgba(255,190,60,.55); animation: appear .4s ease-out; }
+  #omikuji div div { height: 1.5em; }
+  #omikuji.spin, #omikuji.hit { background: #fffaf0; color: #c8141f; }
+  #omikuji.spin::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(40,10,0,.6), transparent 35%, transparent 65%, rgba(40,10,0,.6)); }
+  #omikuji.hit { animation: hit .6s ease-out; box-shadow: 0 0 34px #ffd76a; letter-spacing: .2em; text-indent: .2em; }
+  @keyframes appear { from { opacity: 0; transform: scale(.5); } }
+  @keyframes hit { 0% { transform: scale(1); } 30% { transform: scale(1.4); } 100% { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { #omikuji, #omikuji.hit { animation: none; } }
+
   /* 文字のひらひら */
   h1 i, #neon i { display: inline-block; font-style: normal; animation: flutter 4s ease-in-out infinite; }
   @keyframes flutter {
@@ -99,7 +112,7 @@
 <canvas id="sky" hidden aria-label="タップで花火、長押しで大きい花火"></canvas>
 <div id="tip" hidden>画面タップで花火</div>
 <div id="hint" hidden>タップ：花火　長押し：大きい花火<br>上へスワイプ：打ち上げ花火<br>下へスワイプ：ナイアガラ　●：歩く</div>
-<div id="neon" hidden><span>ハッピー</span><span>ニューイヤー</span><b>2027</b></div>
+<div id="neon" hidden><span>ハッピー</span><span>ニューイヤー</span><b>2027</b><button id="omikuji" type="button" hidden aria-live="polite"><div id="reel"></div></button></div>
 <button id="end" type="button" hidden>おわる</button>
 
 <script src="three.min.js"></script>

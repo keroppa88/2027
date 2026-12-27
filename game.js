@@ -10,6 +10,8 @@ const TOTAL = WAVES.reduce((a, b) => a + b);
 const VIEW_MOVE_TIME = 3;         // 倒し終わってから、花火の視点へ移る時間 (秒)
 const HINT_IDLE = 6;              // 花火の画面で、この秒数操作がなければ詳しい操作説明を出す
 const NEON_DELAY = 5;             // 花火の視点になってからネオンが出るまで (秒)
+const OMIKUJI_DELAY = 2;          // ネオンが出てから、おみくじボタンが出るまで (秒)
+const OMIKUJI = [['超吉', 30], ['巨吉', 30], ['大吉', 10], ['中吉', 10], ['小吉', 10], ['末吉', 10]]; // 結果と確率 (%)
 const WALK_SPEED = 3.4, BACK_RATE = 0.7, TURN_RATE = 2.0;
 const FIRE_INTERVAL = 0.22, BEAM_RANGE = 45;
 const HOLD_TO_REPEAT = 0.35;      // 銃ボタンをこれだけ押し続けると連射 (秒)
@@ -94,6 +96,7 @@ function reset() {
   heading = pitch = phase = idle = holdTime = cooldown = killed = wave = 0;
   armed = false;
   FireworkScreen.clear();
+  resetOmikuji();
   $('sky').hidden = true;
   waveTimer = 0.8;
   player.position.set(0, groundHeight(0, 0), 0);
@@ -334,6 +337,57 @@ function updateHint(dt) {
   $('hint').classList.toggle('show', restTime >= HINT_IDLE);
   $('tip').classList.toggle('show', !touched && restTime < HINT_IDLE);
 }
+// ---- おみくじ ----
+// 文字のドラムを3秒回す。2.2秒までは同じ速さ、そこから減速してぴたりと止まり、チーンで結果
+const SPIN_TIME = 3, SPIN_BRAKE = 2.2, SPIN_FACES = 39;
+const SPIN_SPEED = SPIN_FACES / ((SPIN_BRAKE + SPIN_TIME) / 2);   // 1秒に回る文字の数
+let spin = null;                                                  // 回っている間だけ { time, result }
+function drawOmikuji() {
+  let r = Math.random() * OMIKUJI.reduce((sum, [, percent]) => sum + percent, 0);
+  for (const [name, percent] of OMIKUJI) if ((r -= percent) < 0) return name;
+  return OMIKUJI[0][0];
+}
+// ドラムに文字を縦に並べ、pos 番目を窓に出す
+function setReel(words) {
+  $('reel').replaceChildren(...words.map((word) => {
+    const el = document.createElement('div');
+    el.textContent = word;
+    return el;
+  }));
+  moveReel(0);
+}
+const moveReel = (pos) => { $('reel').style.transform = `translateY(${-pos * 1.5}em)`; };
+function resetOmikuji() {
+  spin = null;
+  stopSlot();
+  $('omikuji').hidden = true;
+  $('omikuji').className = '';
+  setReel(['おみくじ']);
+}
+function startOmikuji() {
+  if (spin) return;
+  const result = drawOmikuji(), names = OMIKUJI.map(([name]) => name), first = $('reel').lastChild.textContent;
+  // 6種類を順に回し、最後が結果になるように並べる
+  const end = names.indexOf(result);
+  setReel([first, ...Array.from({ length: SPIN_FACES }, (_, i) => names[(end - (SPIN_FACES - 1 - i) % names.length + names.length) % names.length])]);
+  $('omikuji').className = 'spin';
+  spin = { time: 0, result };
+  playSlot(SPIN_SPEED, SPIN_BRAKE, SPIN_TIME);
+}
+function updateOmikuji(dt) {
+  if (!spin) return;
+  restTime = 0;
+  spin.time += dt;
+  const t = Math.min(spin.time, SPIN_TIME), slow = Math.max(0, t - SPIN_BRAKE);
+  moveReel(t === SPIN_TIME ? SPIN_FACES : SPIN_SPEED * (t - slow * slow / (2 * (SPIN_TIME - SPIN_BRAKE))));
+  if (t < SPIN_TIME) return;
+  setReel([spin.result]);
+  $('omikuji').className = 'hit';
+  playChime();
+  spin = null;
+}
+$('omikuji').addEventListener('click', () => { $('omikuji').blur(); startOmikuji(); });
+
 function startFinale() {
   restTime = 0;
   touched = false;
@@ -342,6 +396,7 @@ function startFinale() {
   FireworkScreen.clear();
   $('sky').hidden = $('tip').hidden = $('hint').hidden = $('end').hidden = false;
   later(NEON_DELAY, () => { $('neon').hidden = false; playSquish(); });
+  later(NEON_DELAY + OMIKUJI_DELAY, () => { $('omikuji').hidden = false; });
 }
 // 花火の視点：左下に小さくロボットの後ろ姿、上の真ん中に大きな地球、下に少しだけ月面
 const finaleView = new THREE.PerspectiveCamera();
@@ -508,7 +563,7 @@ function update(dt) {
   updateCamera(dt);
   if (mode === 'play') updateArrows();
   fireworkSky.visible = mode === 'finale';
-  if (mode === 'finale') { updateHint(dt); FireworkScreen.update(dt); fireworkSky.map.needsUpdate = true; }
+  if (mode === 'finale') { updateHint(dt); updateOmikuji(dt); FireworkScreen.update(dt); fireworkSky.map.needsUpdate = true; }
   updateEffects(dt);
   earth.position.copy(camera.position).add(earthOffset);
   earth.update(dt, camera);
