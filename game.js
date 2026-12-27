@@ -1,6 +1,6 @@
 /*
  * ハッピーニューイヤー2027（月面でキョンシー10体を撃退する正月ゲーム）
- * 流れ：title（タイトル）→ play（10体を撃退）→ clear（達成音、視点の移動）→ finale（歩く、タップで花火、10秒後にネオン。「おわる」でタイトルへ）
+ * 流れ：title（タイトル）→ play（10体を撃退）→ clear（達成音、視点の移動）→ finale（歩く、タップで花火、5秒後にネオン。「おわる」でタイトルへ）
  */
 const $ = (id) => document.getElementById(id);
 
@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const WAVES = [3, 3, 4];          // キョンシーの出てくる数（合計10体）
 const TOTAL = WAVES.reduce((a, b) => a + b);
 const VIEW_MOVE_TIME = 3;         // 倒し終わってから、花火の視点へ移る時間 (秒)
-const NEON_DELAY = 10;            // 花火の視点になってからネオンが出るまで (秒)
+const NEON_DELAY = 5;             // 花火の視点になってからネオンが出るまで (秒)
 const WALK_SPEED = 3.4, BACK_RATE = 0.7, TURN_RATE = 2.0;
 const FIRE_INTERVAL = 0.22, BEAM_RANGE = 45;
 const HOLD_TO_REPEAT = 0.35;      // 銃ボタンをこれだけ押し続けると連射 (秒)
@@ -328,7 +328,7 @@ function startFinale() {
   setMode('finale');
   FireworkScreen.clear();
   $('sky').hidden = $('hint').hidden = $('end').hidden = false;
-  later(NEON_DELAY, () => { $('hint').hidden = true; $('neon').hidden = false; playNeon(); });
+  later(NEON_DELAY, () => { $('hint').hidden = true; $('neon').hidden = false; });
 }
 // 花火の視点：左下に小さくロボットの後ろ姿、上の真ん中に大きな地球、下に少しだけ月面
 const finaleView = new THREE.PerspectiveCamera();

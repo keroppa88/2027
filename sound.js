@@ -111,16 +111,6 @@ function playBurn() {
   tone('sawtooth', t, 180, 60, 0.2, 0.12);
 }
 
-// ネオンが灯る「ジジッ」
-function playNeon() {
-  if (!ready()) return;
-  const t = ctx.currentTime;
-  for (const [at, dur] of [[0.12, 0.07], [0.38, 0.07], [0.8, 0.5], [1.5, 0.5]]) {
-    tone('sawtooth', t + at, 120, 118, dur, 0.12);
-    noise(t + at, 'bandpass', 4200, 3, dur * 0.5, 0.1);
-  }
-}
-
 // 銃を構える「カチャ」
 function playArm() {
   if (!ready()) return;
