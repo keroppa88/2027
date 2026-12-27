@@ -8,10 +8,10 @@ const $ = (id) => document.getElementById(id);
 const WAVES = [3, 3, 4];          // キョンシーの出てくる数（合計10体）
 const TOTAL = WAVES.reduce((a, b) => a + b);
 const VIEW_MOVE_TIME = 3;         // 倒し終わってから、花火の視点へ移る時間 (秒)
-const HINT_IDLE = 2;              // 花火の画面で、この秒数操作がなければ詳しい操作説明を出す
+const HINT_IDLE = 2;              // 花火の画面で、この秒数操作がなければ詳しい操作説明と「おわる」ボタンを出す
 const NEON_DELAY = 5;             // 花火の視点になってからネオンが出るまで (秒)
 const OMIKUJI_DELAY = 2;          // ネオンが出てから、おみくじボタンが出るまで (秒)
-const OMIKUJI_SHOW = 5;           // 結果を出しておく時間 (秒)
+const OMIKUJI_SHOW = 5;           // 結果を出しておく時間 (秒)。画面をタップすればすぐ消える
 const OMIKUJI_BACK = 5;           // 引いたあと、この秒数操作がなければボタンが戻る (秒)
 const OMIKUJI = [['超吉', 15], ['巨吉', 15], ['大吉', 20], ['中吉', 20], ['小吉', 20], ['末吉', 10]]; // 結果と確率 (%)
 const WALK_SPEED = 3.4, BACK_RATE = 0.7, TURN_RATE = 2.0;
@@ -332,11 +332,14 @@ function allClear() {
 }
 // クリア直後は「画面タップで花火」だけ。画面をタップすると消える。しばらく操作がなければ詳しい説明を出す
 let restTime = 0, touched = false;
-for (const type of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(type, () => { restTime = 0; }, true);
+for (const type of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(type, (e) => {
+  if (e.target !== $('end')) restTime = 0;     // 「おわる」を押した瞬間にボタンが消えないように
+}, true);
 $('sky').addEventListener('pointerdown', () => { touched = true; });
 function updateHint(dt) {
   restTime = keys.size || pad.id !== null ? 0 : restTime + dt;
   $('hint').classList.toggle('show', restTime >= HINT_IDLE);
+  $('end').hidden = restTime < HINT_IDLE;
   $('tip').classList.toggle('show', !touched && restTime < HINT_IDLE);
 }
 // ---- おみくじ ----
@@ -372,8 +375,13 @@ function resetOmikuji() {
   showOmikujiButton();
   $('omikuji').hidden = true;
 }
-// 一度引いたあとは、花火を上げるとボタンを引っこめる（結果は時間まで出しておく）
-$('sky').addEventListener('pointerdown', () => { if (drawn && !$('omikuji').className) $('omikuji').hidden = true; });
+// 一度引いたあとは、画面をタップすると結果もボタンも消す（回っている間は消さない）
+function hideOmikuji() {
+  if (!drawn || spin) return;
+  $('omikuji').hidden = true;
+  $('omikuji').className = '';
+}
+$('sky').addEventListener('pointerdown', hideOmikuji);
 function startOmikuji() {
   if (spin || $('omikuji').className) return;
   drawn = true;
@@ -390,8 +398,7 @@ function updateOmikuji(dt) {
     if ($('omikuji').className === 'hit') {                       // 結果は時間がきたら消す
       hitTime += dt;
       if (hitTime < OMIKUJI_SHOW) return;
-      $('omikuji').hidden = true;
-      $('omikuji').className = '';
+      hideOmikuji();
     }
     if (drawn && $('omikuji').hidden && restTime >= OMIKUJI_BACK) showOmikujiButton(); // 操作がなければボタンを戻す
     return;
@@ -407,7 +414,7 @@ function updateOmikuji(dt) {
   hitTime = 0;
   spin = null;
 }
-$('omikuji').addEventListener('click', () => { $('omikuji').blur(); startOmikuji(); });
+$('omikuji').addEventListener('click', () => { $('omikuji').blur(); $('omikuji').className === 'hit' ? hideOmikuji() : startOmikuji(); });
 
 function startFinale() {
   restTime = 0;
@@ -415,7 +422,7 @@ function startFinale() {
   $('hint').classList.remove('show');
   setMode('finale');
   FireworkScreen.clear();
-  $('sky').hidden = $('tip').hidden = $('hint').hidden = $('end').hidden = false;
+  $('sky').hidden = $('tip').hidden = $('hint').hidden = false;
   later(NEON_DELAY, () => { $('neon').hidden = false; playSquish(); });
   later(NEON_DELAY + OMIKUJI_DELAY, () => { $('omikuji').hidden = false; });
 }
