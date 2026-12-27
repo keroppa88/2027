@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ハッピーニューイヤー2027</title>
+<meta name="claude:search" content="月面を舞台にした2027年の正月用3Dミニゲーム。ロボットを操作してキョンシー10体を光線銃で撃退すると、大きな地球を見上げる場面に変わり、タップした場所に花火が炸裂する。ハッピーニューイヤー2027のネオンが灯ったあとも、好きなだけ歩いて花火を上げられる。New Year moon shooting game with fireworks.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff; }
+  body { font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  canvas { position: fixed; inset: 0; display: block; touch-action: none; }
+  [hidden] { display: none !important; }
+
+  /* タイトル */
+  #title { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;
+    padding: max(4vh, env(safe-area-inset-top)) 16px max(6vh, env(safe-area-inset-bottom)); box-sizing: border-box; }
+  #title h1 { margin: 0; font-size: clamp(32px, 8vw, 64px); line-height: 1.15; font-weight: 800; text-shadow: 0 2px 18px #000; }
+  #title h1 span { display: inline-block; }
+  @media (orientation: portrait) { #title h1 { font-size: 11.5vw; } #title h1 span { display: block; } }
+  #title p { margin: 0 0 16px; font-size: 15px; line-height: 1.8; text-shadow: 0 0 6px #000, 0 0 6px #000; }
+  button { font: inherit; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #start { padding: 14px 52px; border: 0; border-radius: 6px; background: #d8232f; font-size: 20px; font-weight: 700; }
+  #start:hover { background: #ef3743; }
+  button:focus-visible { outline: 3px solid #35e0ff; outline-offset: 3px; }
+
+  /* ゲーム中の表示 */
+  #count { position: fixed; z-index: 3; top: calc(14px + env(safe-area-inset-top, 0px)); left: 18px; font-size: 16px; font-weight: 700; text-shadow: 0 0 6px #000; pointer-events: none; }
+  #count b { font-size: 34px; margin: 0 4px; font-variant-numeric: tabular-nums; }
+  .arrow { position: fixed; z-index: 3; top: 42%; font-size: 40px; color: #ffd84a; text-shadow: 0 0 8px #000; pointer-events: none; }
+  #arrow-l { left: 10px; } #arrow-r { right: 10px; }
+
+  /* スマホの操作ボタン */
+  .pad { position: fixed; z-index: 4; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); display: none; border-radius: 50%; box-sizing: border-box; touch-action: none; }
+  .touch .pad { display: block; }
+  #move { left: calc(18px + env(safe-area-inset-left, 0px)); width: 156px; height: 156px; background: rgba(255,255,255,.2); }
+  #move svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgba(255,255,255,.65); }
+  #knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: rgba(255,255,255,.4); }
+  #fire { right: calc(22px + env(safe-area-inset-right, 0px)); width: 104px; height: 104px; background: rgba(53,224,255,.28); }
+  #fire svg { position: absolute; inset: 22%; width: 56%; height: 56%; fill: #fff; }
+  #fire.on { background: rgba(53,224,255,.7); }
+
+  /* 花火の画面 */
+  #sky { z-index: 2; width: 100%; height: 100%; opacity: 0; /* 操作を受けるだけ。絵は3Dの中に貼る */ -webkit-touch-callout: none; }
+  #hint { position: fixed; z-index: 3; left: 0; right: 0; bottom: 34vh; text-align: center; font-size: 14px; line-height: 1.8; text-shadow: 0 0 6px #000; pointer-events: none; }
+  #neon { position: fixed; z-index: 3; left: 0; right: 0; bottom: 23vh; text-align: center; pointer-events: none; font-weight: 700; line-height: 1.12; white-space: nowrap; }
+  #neon span { display: inline-block; font-size: min(8.4vw, 12vh); letter-spacing: .02em; color: #ffe9f6;
+    text-shadow: 0 0 4px #fff, 0 0 10px #ff4fb4, 0 0 22px #ff2a9d, 0 0 46px #ff0a86, 0 0 90px #ff0a86; }
+  #neon b { display: block; font-size: min(16vw, 18vh); letter-spacing: .06em; margin-right: -.06em; color: #e6fbff;
+    text-shadow: 0 0 5px #fff, 0 0 12px #3fdcff, 0 0 28px #12b8ff, 0 0 60px #008cff, 0 0 110px #008cff; }
+  #neon span, #neon b { animation: neon 1.5s linear both; }
+  #neon b { animation-delay: .7s; }
+  @keyframes neon { 0%, 7%, 13%, 24%, 30%, 52% { opacity: 0; } 8%, 12%, 25%, 29% { opacity: .8; } 53%, 60% { opacity: 1; } 61%, 66% { opacity: .35; } 67%, 100% { opacity: 1; } }
+  @media (orientation: portrait) {
+    #neon { bottom: 26vh; }
+    #neon span { display: block; font-size: 15.2vw; }
+    #neon b { font-size: 29vw; }
+  }
+  @media (prefers-reduced-motion: reduce) { #neon span, #neon b { animation: none; } }
+  /* 文字のひらひら */
+  h1 i, #neon i { display: inline-block; font-style: normal; animation: flutter 4s ease-in-out infinite; }
+  @keyframes flutter {
+    0%, 100% { transform: perspective(5em) translate(-.03em, .07em) rotate(-5deg) rotateY(-24deg); }
+    25% { transform: perspective(5em) translate(.04em, -.06em) rotate(3deg) rotateY(14deg) rotateX(14deg); }
+    50% { transform: perspective(5em) translate(.05em, -.13em) rotate(6deg) rotateY(28deg); }
+    75% { transform: perspective(5em) translate(-.03em, -.02em) rotate(-2deg) rotateY(-10deg) rotateX(-14deg); }
+  }
+  @media (prefers-reduced-motion: reduce) { h1 i, #neon i { animation: none; } }
+  #end { position: fixed; z-index: 4; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); min-height: 44px; padding: 0 18px; border: 1px solid rgba(255,255,255,.6); border-radius: 22px; background: rgba(0,0,0,.5); font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="title">
+  <h1><span>ハッピー</span><span>ニューイヤー</span><span>2027</span></h1>
+  <div>
+    <p id="howto">左の●：移動　右の銃：構える・撃つ<br>スワイプ：視点</p>
+    <button id="start" type="button">START</button>
+  </div>
+</div>
+
+<div id="count" hidden>残り<b>10</b>体</div>
+<div id="arrow-l" class="arrow" hidden>◀</div>
+<div id="arrow-r" class="arrow" hidden>▶</div>
+<div id="controls" hidden>
+  <div id="move" class="pad" aria-label="移動">
+    <svg viewBox="0 0 100 100"><path d="M50 7l8 10H42zM50 93l8-10H42zM7 50l10-8v16zM93 50l-10-8v16z"/></svg>
+    <div id="knob"></div>
+  </div>
+  <div id="fire" class="pad" aria-label="銃">
+    <svg viewBox="0 0 64 64"><path d="M4 18h52v5h4v7h-4v4H34l-2 6H22l-4 16H6l5-20H4zM25 34l-1.5 3H29l1-3z"/></svg>
+  </div>
+</div>
+
+<canvas id="sky" hidden aria-label="タップで花火、長押しで大きい花火"></canvas>
+<div id="hint" hidden>タップ：花火　長押し：大きい花火<br>左の●：歩く</div>
+<div id="neon" hidden><span>ハッピー</span><span>ニューイヤー</span><b>2027</b></div>
+<button id="end" type="button" hidden>おわる</button>
+
+<script src="three.min.js"></script>
+<script src="assets.js"></script>
+<script src="sound.js"></script>
+<script src="fireworks.js"></script>
+<script src="models.js"></script>
+<script src="space.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
